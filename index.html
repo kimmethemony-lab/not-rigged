@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이건 억까가 아닙니다 — 0.1초 반응속도 테스트(인 척하는 게임)</title>
+<meta name="description" content="초록불이 켜지면 최대한 빨리 클릭! 2라운드부터 시작되는 억까를 뚫고 3연속 성공하면 공식 억까 면제권이 발급됩니다. 팬메이드 오리지널 패러디 게임.">
+<meta name="theme-color" content="#070b16">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-state="idle">
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-kicker">0.1초 반응속도 테스트</span>
+      <h1>이건 억까가 <em>아닙니다</em></h1>
+    </div>
+
+    <div class="hud" aria-label="기록">
+      <div class="hud-item"><span>라운드</span><b id="hudRound">1</b></div>
+      <div class="hud-item"><span>연속 성공</span><b id="hudStreak">0</b></div>
+      <div class="hud-item"><span>최고 연속</span><b id="hudBest">0</b></div>
+      <div class="hud-item"><span>최단 반응</span><b id="hudBestMs">—</b></div>
+    </div>
+
+    <div class="modes" role="group" aria-label="모드 설정">
+      <button id="modeFair" class="chip" type="button" aria-pressed="false">🤝 정정당당 모드</button>
+      <button id="modeHard" class="chip" type="button" aria-pressed="false">🔥 하드코어 억까 모드</button>
+      <button id="muteBtn" class="chip icon" type="button" aria-pressed="false" aria-label="소리 켜기 또는 끄기" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <main id="stage" class="stage">
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <div id="message" class="message" data-kind="idle">초록불이 켜지면 최대한 빨리 클릭!</div>
+
+    <div class="btn-dock">
+      <button id="bigBtn" class="big-btn" type="button" data-kind="idle">
+        <span id="bigBtnLabel" class="btn-label">클릭해서 시작</span>
+        <span id="bigBtnSub" class="btn-sub">튜토리얼 없음 · 0.1초 즉시 시작</span>
+      </button>
+    </div>
+
+    <p id="hint" class="hint">라운드 1은 정정당당 · 2라운드부터 억까가 섞입니다 · 3연속 성공 시 공식 억까 면제권 발급</p>
+
+    <div id="mosquito" aria-hidden="true">
+      <svg viewBox="0 0 64 44" width="48" height="33" focusable="false">
+        <g fill="#e8f0ff">
+          <ellipse cx="30" cy="24" rx="9" ry="4" transform="rotate(-12 30 24)"/>
+          <circle cx="20" cy="26" r="3.4"/>
+          <path d="M12 28 L2 33" stroke="#e8f0ff" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M36 27 L56 38" stroke="#e8f0ff" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M24 20 Q30 4 40 10 Q34 16 32 22 Z" fill="#bfe3ff" opacity="0.85"/>
+          <path d="M30 20 Q40 6 48 14 Q40 20 36 25 Z" fill="#bfe3ff" opacity="0.7"/>
+          <path d="M26 28 L22 40 M31 28 L31 41 M36 27 L42 39" stroke="#e8f0ff" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+        </g>
+      </svg>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer">팬메이드 오리지널 패러디 게임 · 광고 없음 · 데이터 수집 없음 · 특정 인물과 공식 제휴 없음</footer>
+
+  <!-- 가짜 시스템 업데이트 팝업 (0.35초) -->
+  <div id="popup" class="fake-popup" role="dialog" aria-modal="false" aria-label="가짜 시스템 업데이트" hidden>
+    <div class="popup-bar"><span class="popup-dot"></span> 시스템 업데이트</div>
+    <p class="popup-body">지금 업데이트하시겠습니까?<br><small>업데이트 중에는 반응속도 측정이 0.35초 중단됩니다.</small></p>
+    <div class="popup-actions">
+      <button id="popupNow" type="button" class="pop-btn primary">지금 업데이트</button>
+      <button id="popupLater" type="button" class="pop-btn">나중에</button>
+    </div>
+  </div>
+
+  <!-- 과학적 억까 판정서 -->
+  <div id="reportOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle" hidden>
+    <div class="overlay-card report-card">
+      <div class="report-head">
+        <div class="seal" aria-hidden="true">억까<br>무죄</div>
+        <div class="report-titles">
+          <p class="kicker" id="reportSerial">NOT YOUR FAULT REPORT · No. 1557</p>
+          <h2 id="reportTitle">과학적 억까 판정서</h2>
+          <p class="verdict" id="reportVerdict">판정: 피시험자 무죄</p>
+        </div>
+        <div class="index-box">
+          <span>억까 지수</span>
+          <b id="reportIndex">0.0%</b>
+        </div>
+      </div>
+
+      <div class="report-body">
+        <figure class="chart-card">
+          <div id="reportChart" class="chart-box"></div>
+          <figcaption id="reportChartCap">그림 1.</figcaption>
+        </figure>
+        <div class="report-info">
+          <div class="metrics">
+            <div class="metric"><span>실측 반응</span><b id="reportMs">—</b></div>
+            <div class="metric"><span>원인 분류</span><b id="reportCause">—</b></div>
+            <div class="metric"><span>연속 성공</span><b id="reportStreak">0</b></div>
+            <div class="metric"><span>최고 기록</span><b id="reportBest">0연속 · —</b></div>
+          </div>
+          <blockquote class="excuse" id="reportExcuse">…</blockquote>
+          <p class="report-note" id="reportNote"></p>
+        </div>
+      </div>
+
+      <div class="report-actions">
+        <button id="retryBtn" type="button" class="btn primary">다시 도전 <small>(0.1초 리트라이)</small></button>
+        <button id="reportShareBtn" type="button" class="btn">공유 문구 복사</button>
+        <span class="fineprint">재판부 만장일치 · 억까과학연구원</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공식 억까 면제권 -->
+  <div id="trophyOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="trophyTitle" hidden>
+    <div class="overlay-card trophy-card">
+      <p class="kicker">3연속 초록불 명중 · 전설 달성</p>
+      <h2 id="trophyTitle">🎉 공식 억까 면제권 발급</h2>
+      <p class="trophy-sub">이제 당신은 우주·기기·목성·이웃집 전자레인지·소주병으로부터 자유롭습니다.</p>
+      <div class="cert-wrap">
+        <canvas id="certCanvas" width="1000" height="640" aria-label="공식 억까 면제권 증서"></canvas>
+      </div>
+      <div class="trophy-form">
+        <label class="nick-label" for="nicknameInput">닉네임</label>
+        <input id="nicknameInput" type="text" maxlength="16" placeholder="무명 장인" autocomplete="off" spellcheck="false">
+        <div class="trophy-actions">
+          <button id="downloadBtn" type="button" class="btn primary">PNG 다운로드</button>
+          <button id="trophyShareBtn" type="button" class="btn">공유 문구 복사</button>
+          <button id="againBtn" type="button" class="btn">다시 도전</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
